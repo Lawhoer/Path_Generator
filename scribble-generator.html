@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scribble Path Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        background: '#101922',
+                        surface: '#1c2427',
+                        primary: '#c5a57a',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .checkerboard {
+            background-image: 
+                linear-gradient(45deg, #252b30 25%, transparent 25%), 
+                linear-gradient(-45deg, #252b30 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #252b30 75%), 
+                linear-gradient(-45deg, transparent 75%, #252b30 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+    </style>
+</head>
+<body class="bg-background text-slate-300 min-h-screen p-8 font-sans">
+
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <!-- Controls -->
+        <div class="bg-surface p-6 rounded-xl border border-slate-700 shadow-xl space-y-6">
+            <h1 class="text-2xl font-bold text-primary mb-4">Scribble Generator</h1>
+            <p class="text-xs text-slate-400">Tweak the parameters below to generate the perfect zigzag path for your project.</p>
+            
+            <!-- Dimensions -->
+            <div class="space-y-4 border-b border-slate-700 pb-4">
+                <h3 class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Canvas Dimensions</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs mb-1">Width</label>
+                        <input type="number" id="width" value="600" class="w-full bg-background border border-slate-700 rounded px-3 py-2 text-white focus:border-primary focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs mb-1">Height</label>
+                        <input type="number" id="height" value="250" class="w-full bg-background border border-slate-700 rounded px-3 py-2 text-white focus:border-primary focus:outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Path Settings -->
+            <div class="space-y-4 border-b border-slate-700 pb-4">
+                <h3 class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Zigzag Algorithm</h3>
+                
+                <div>
+                    <div class="flex justify-between mb-1">
+                        <label class="text-xs">Steps (Density)</label>
+                        <span id="stepsVal" class="text-xs text-primary">16</span>
+                    </div>
+                    <input type="range" id="steps" min="4" max="100" value="16" class="w-full accent-primary">
+                </div>
+
+                <div>
+                    <div class="flex justify-between mb-1">
+                        <label class="text-xs">Amplitude (Zigzag Width)</label>
+                        <span id="ampVal" class="text-xs text-primary">40</span>
+                    </div>
+                    <input type="range" id="amp" min="0" max="150" value="40" class="w-full accent-primary">
+                </div>
+
+                <div class="flex gap-4 mb-4">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="smooth" class="accent-primary w-4 h-4 rounded">
+                        <span class="text-sm">Smooth (Curved)</span>
+                    </label>
+                </div>
+
+                <div>
+                    <div class="flex justify-between mb-1">
+                        <label class="text-xs">Randomness (Chaos)</label>
+                        <span id="randomnessVal" class="text-xs text-primary">0</span>
+                    </div>
+                    <input type="range" id="randomness" min="0" max="1" step="0.05" value="0" class="w-full accent-primary">
+                </div>
+            </div>
+
+            <!-- Style Settings -->
+            <div class="space-y-4">
+                <h3 class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Appearance</h3>
+                
+                <div>
+                    <div class="flex justify-between mb-1">
+                        <label class="text-xs">Stroke Width</label>
+                        <span id="strokeVal" class="text-xs text-primary">25</span>
+                    </div>
+                    <input type="range" id="stroke" min="1" max="100" value="25" class="w-full accent-primary">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs mb-1">Color</label>
+                        <input type="color" id="color" value="#c5a57a" class="w-full h-10 bg-transparent border-0 rounded cursor-pointer">
+                    </div>
+                    <div>
+                        <label class="block text-xs mb-1">Opacity</label>
+                        <input type="number" id="opacity" value="0.8" step="0.1" min="0" max="1" class="w-full bg-background border border-slate-700 rounded px-3 py-2 text-white">
+                    </div>
+                </div>
+                
+                <div>
+                     <div class="flex justify-between mb-1">
+                        <label class="text-xs">Blur (px)</label>
+                        <span id="blurVal" class="text-xs text-primary">1</span>
+                    </div>
+                    <input type="range" id="blur" min="0" max="20" value="1" class="w-full accent-primary">
+                </div>
+            </div>
+
+            <!-- Code Output -->
+            <div class="pt-4 border-t border-slate-700">
+                <h3 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-2">JS Config Code</h3>
+                <p class="text-[10px] text-slate-500 mb-2">Copy these values to your index.html script.</p>
+                <textarea id="output" readonly class="w-full h-24 bg-black/50 border border-slate-700 rounded p-3 text-xs font-mono text-slate-400 focus:outline-none resize-none"></textarea>
+                <button id="copyBtn" class="mt-2 w-full bg-primary text-background font-bold py-2 rounded hover:bg-opacity-90 transition">Copy Code</button>
+            </div>
+        </div>
+
+        <!-- Preview -->
+        <div class="lg:col-span-2 flex flex-col gap-4">
+            <div class="bg-surface rounded-xl border border-slate-700 p-1 flex justify-between items-center px-4 py-2">
+                <span class="text-sm font-medium text-slate-300">Live Preview</span>
+                <div class="flex gap-2">
+                    <button id="animateBtn" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1 rounded text-white transition flex items-center gap-1">
+                        <span class="material-symbols-outlined text-xs">play_arrow</span> Replay Animation
+                    </button>
+                </div>
+            </div>
+            
+            <div class="flex-1 bg-black/20 rounded-xl border border-slate-800 relative overflow-hidden flex items-center justify-center p-12 checkerboard min-h-[500px]">
+                <!-- Simulation Container (Represents the Image/Card) -->
+                <div id="previewContainer" class="relative bg-gradient-to-br from-slate-800 to-black border border-white/10 rounded-lg shadow-2xl transition-all duration-300 flex items-center justify-center group">
+                    
+                    <span class="text-4xl text-white/10 font-bold select-none">IMAGE</span>
+                    
+                    <!-- The Scribble SVG (Behind content in Z-space, but rendered here for preview) -->
+                    <!-- In the real app, this is global. Here we simulate the positioning. -->
+                    <svg id="previewSVG" class="absolute pointer-events-none overflow-visible" style="z-index: 10;">
+                        <path id="previewPath" fill="none" />
+                    </svg>
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Elements
+        const inputs = ['width', 'height', 'steps', 'amp', 'stroke', 'color', 'opacity', 'blur', 'smooth', 'randomness'];
+        const els = {};
+        inputs.forEach(id => els[id] = document.getElementById(id));
+        
+        const previewContainer = document.getElementById('previewContainer');
+        const previewSVG = document.getElementById('previewSVG');
+        const previewPath = document.getElementById('previewPath');
+        const output = document.getElementById('output');
+        const copyBtn = document.getElementById('copyBtn');
+        const animateBtn = document.getElementById('animateBtn');
+
+        // State
+        let state = {};
+
+        function updateState() {
+            inputs.forEach(id => {
+                const el = els[id];
+                if (el.type === 'checkbox') state[id] = el.checked;
+                else if (el.type === 'number' || el.type === 'range') state[id] = parseFloat(el.value);
+                else state[id] = el.value;
+                
+                // Update label values
+                const label = document.getElementById(id + 'Val');
+                if (label) label.innerText = el.value;
+            });
+            render();
+        }
+
+        function generateZigzagData(width, height, steps, amp, smooth, randomness) {
+            let d = `M 0 0`;
+            
+            // Vector math to find perpendicular direction
+            const dx = width;
+            const dy = height;
+            const len = Math.sqrt(dx*dx + dy*dy);
+            const ux = dx / len;
+            const uy = dy / len;
+            
+            // Perpendicular vector (-y, x)
+            const px = -uy;
+            const py = ux;
+
+            for(let i=1; i<=steps; i++) {
+                const t = i / steps;
+                const bx = t * width;
+                const by = t * height;
+                
+                const dir = (i % 2 === 0) ? 1 : -1;
+                
+                // Randomness Logic:
+                // 1.0 (base) + (random(-1 to 1) * randomness_slider)
+                // Slider 0 -> Factor her zaman 1
+                // Slider 1 -> Factor 0 ile 2 arası
+                const noise = (Math.random() - 0.5) * 2;
+                const factor = 1 + (noise * randomness);
+                
+                // Ensure amplitude doesn't go negative (reversing direction unintentionally) unless desired
+                // Math.abs might be safer if we want chaos but same direction logic
+                const safeFactor = Math.max(0.1, factor); 
+
+                const currentAmp = (i === steps) ? 0 : amp * safeFactor;
+                
+                const pointX = bx + (px * currentAmp * dir);
+                const pointY = by + (py * currentAmp * dir);
+                
+                if (smooth) {
+                    if (i === 1) {
+                        d += ` Q ${pointX} ${pointY} ${pointX} ${pointY}`;
+                    } else {
+                        d += ` T ${pointX} ${pointY}`;
+                    }
+                } else {
+                    d += ` L ${pointX} ${pointY}`;
+                }
+            }
+            return d;
+        }
+
+        function render() {
+            // Update container size
+            previewContainer.style.width = state.width + 'px';
+            previewContainer.style.height = state.height + 'px';
+            
+            // Update SVG attrs (simulating global positioning)
+            // In the real app, we use padding
+            const padding = 60;
+            const svgW = state.width + (padding*2);
+            const svgH = state.height + (padding*2);
+            
+            previewSVG.style.width = svgW + 'px';
+            previewSVG.style.height = svgH + 'px';
+            previewSVG.style.left = -padding + 'px';
+            previewSVG.style.top = -padding + 'px';
+            previewSVG.setAttribute('viewBox', `0 0 ${state.width} ${state.height}`);
+            
+            // Generate Path
+            const d = generateZigzagData(state.width, state.height, state.steps, state.amp, state.smooth, state.randomness);
+            
+            previewPath.setAttribute('d', d);
+            previewPath.setAttribute('stroke', state.color);
+            previewPath.setAttribute('stroke-width', state.stroke);
+            previewPath.style.opacity = state.opacity;
+            previewSVG.style.filter = `blur(${state.blur}px)`;
+            previewPath.setAttribute('stroke-linejoin', 'round');
+            previewPath.setAttribute('stroke-linecap', 'round');
+
+            // Generate Output Code for User
+            const codeSnippet = `
+// Config values for index.html
+const steps = ${state.steps}; 
+const amp = ${state.amp}; 
+const randomness = ${state.randomness};
+// Style settings:
+// stroke-width: ${state.stroke}
+// filter: blur(${state.blur}px)
+// opacity: ${state.opacity}
+// path logic: ${state.smooth ? 'Smooth (T command)' : 'Sharp (L command)'}
+`;
+            output.value = codeSnippet.trim();
+        }
+
+        // Listeners
+        inputs.forEach(id => {
+            els[id].addEventListener('input', updateState);
+        });
+
+        copyBtn.addEventListener('click', () => {
+            output.select();
+            document.execCommand('copy');
+            copyBtn.innerText = 'Copied!';
+            setTimeout(() => copyBtn.innerText = 'Copy Code', 1000);
+        });
+
+        animateBtn.addEventListener('click', () => {
+            const len = previewPath.getTotalLength();
+            previewPath.style.transition = 'none';
+            previewPath.style.strokeDasharray = len;
+            previewPath.style.strokeDashoffset = len;
+            previewPath.getBoundingClientRect(); // force reflow
+            previewPath.style.transition = 'stroke-dashoffset 0.6s ease-out';
+            previewPath.style.strokeDashoffset = '0';
+        });
+
+        // Init
+        updateState();
+    </script>
+</body>
+</html>

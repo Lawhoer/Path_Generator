@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Artistic Underline Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        background: '#101922',
+                        surface: '#1c2427',
+                        primary: '#c5a57a',
+                    },
+                    fontFamily: {
+                        handwritten: ["Caveat", "cursive"],
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&display=swap" rel="stylesheet">
+    <style>
+        .checkerboard {
+            background-image: 
+                linear-gradient(45deg, #252b30 25%, transparent 25%), 
+                linear-gradient(-45deg, #252b30 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #252b30 75%), 
+                linear-gradient(-45deg, transparent 75%, #252b30 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+        .font-handwritten {
+            font-family: 'Caveat', cursive;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #c5a57a;
+            margin-top: -6px;
+            cursor: pointer;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="bg-background text-slate-300 min-h-screen p-4 md:p-8 font-sans selection:bg-primary selection:text-white">
+
+    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Controls Sidebar -->
+        <div class="lg:col-span-4 bg-surface p-6 rounded-xl border border-slate-700 shadow-xl space-y-6 flex flex-col h-fit">
+            <div>
+                <h1 class="text-2xl font-bold text-primary">Artistic Underlines</h1>
+                <p class="text-xs text-slate-400">Fırça ve kalem efektleri ile doğal alt çizgiler.</p>
+            </div>
+            
+            <!-- Style Grid -->
+            <div class="space-y-3 border-b border-slate-700 pb-6">
+                <label class="block text-xs uppercase tracking-wider text-slate-400 font-semibold">Çizim Aracı</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button class="style-btn p-3 bg-slate-800 border border-slate-600 rounded-lg text-xs font-medium hover:border-primary transition-all active text-left flex flex-col gap-1" data-style="ink-pen">
+                        <span class="text-primary font-bold">Ink Pen</span>
+                        <span class="text-[10px] text-slate-500">Hızlı, keskin karalama</span>
+                    </button>
+                    <button class="style-btn p-3 bg-slate-800 border border-slate-600 rounded-lg text-xs font-medium hover:border-primary transition-all text-left flex flex-col gap-1" data-style="dry-brush">
+                        <span class="text-primary font-bold">Dry Brush</span>
+                        <span class="text-[10px] text-slate-500">Dokulu, çoklu çizgi</span>
+                    </button>
+                    <button class="style-btn p-3 bg-slate-800 border border-slate-600 rounded-lg text-xs font-medium hover:border-primary transition-all text-left flex flex-col gap-1" data-style="calligraphy">
+                        <span class="text-primary font-bold">Calligraphy</span>
+                        <span class="text-[10px] text-slate-500">Değişken kalınlık</span>
+                    </button>
+                     <button class="style-btn p-3 bg-slate-800 border border-slate-600 rounded-lg text-xs font-medium hover:border-primary transition-all text-left flex flex-col gap-1" data-style="scribble-loop">
+                        <span class="text-primary font-bold">Scribble Loop</span>
+                        <span class="text-[10px] text-slate-500">Sürekli döngü</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Parameters -->
+            <div class="space-y-5 border-b border-slate-700 pb-6">
+                <h3 class="text-sm font-semibold text-slate-400 uppercase tracking-wider">İnce Ayarlar</h3>
+                
+                <!-- Width -->
+                <div>
+                    <div class="flex justify-between mb-2">
+                        <label class="text-xs">Genişlik</label>
+                        <span id="widthVal" class="text-xs text-primary font-mono">350px</span>
+                    </div>
+                    <input type="range" id="width" min="100" max="800" value="350" class="w-full accent-primary">
+                </div>
+
+                <!-- Stroke Width / Thickness -->
+                <div>
+                    <div class="flex justify-between mb-2">
+                        <label class="text-xs">Kalınlık / Basınç</label>
+                        <span id="strokeVal" class="text-xs text-primary font-mono">4</span>
+                    </div>
+                    <input type="range" id="stroke" min="1" max="30" value="4" class="w-full accent-primary">
+                </div>
+
+                <!-- Chaos / Randomness -->
+                <div>
+                    <div class="flex justify-between mb-2">
+                        <label class="text-xs">Dağınıklık (Chaos)</label>
+                        <span id="chaosVal" class="text-xs text-primary font-mono">0.5</span>
+                    </div>
+                    <input type="range" id="chaos" min="0" max="1.5" step="0.1" value="0.5" class="w-full accent-primary">
+                </div>
+
+                 <!-- Curvature -->
+                 <div>
+                    <div class="flex justify-between mb-2">
+                        <label class="text-xs">Eğim (Arc)</label>
+                        <span id="curveVal" class="text-xs text-primary font-mono">10</span>
+                    </div>
+                    <input type="range" id="curve" min="-30" max="30" value="10" class="w-full accent-primary">
+                </div>
+            </div>
+
+             <!-- Color -->
+             <div class="flex items-center justify-between p-2 bg-slate-800 rounded-lg border border-slate-700">
+                <label class="text-xs font-medium">Mürekkep Rengi</label>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-mono text-slate-500" id="colorHex">#c5a57a</span>
+                    <input type="color" id="color" value="#c5a57a" class="w-6 h-6 bg-transparent border-0 rounded cursor-pointer p-0">
+                </div>
+            </div>
+
+            <!-- Generate Button -->
+             <button id="regenerateBtn" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 rounded-lg transition flex items-center justify-center gap-2 shadow-lg hover:shadow-slate-700/50">
+                <span class="material-symbols-outlined text-sm">autorenew</span> 
+                Yeniden Oluştur
+            </button>
+        </div>
+
+        <!-- Preview Area -->
+        <div class="lg:col-span-8 flex flex-col gap-6">
+            
+            <!-- Live Preview Card -->
+            <div class="flex-1 bg-[#f8f9fa] dark:bg-[#101922] rounded-xl border border-slate-800 relative flex flex-col items-center justify-center p-8 md:p-16 checkerboard min-h-[400px] overflow-hidden">
+                
+                <div class="absolute top-4 left-4 text-xs text-slate-500 font-mono bg-black/10 dark:bg-white/5 px-2 py-1 rounded">
+                    LIVE PREVIEW
+                </div>
+
+                <div class="relative group max-w-full text-center">
+                    <h2 class="text-5xl sm:text-7xl font-bold text-slate-800 dark:text-slate-200 mb-4 font-handwritten relative z-10 outline-none transition-colors" contenteditable="true" spellcheck="false">
+                        Creative Work
+                    </h2>
+                    
+                    <!-- SVG Injection Target -->
+                    <div id="svgContainer" class="w-full flex justify-center pointer-events-none transition-all duration-300 absolute left-1/2 -translate-x-1/2 top-[80%]">
+                        <!-- SVG will be here -->
+                    </div>
+                </div>
+
+                <p class="absolute bottom-4 text-xs text-slate-500">
+                    * SVG metne göre değil, ayarlara göre boyutlanır.
+                </p>
+            </div>
+
+            <!-- Code Output -->
+            <div class="bg-surface rounded-xl border border-slate-700 p-4 shadow-lg">
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">SVG Kodu</h3>
+                    <button id="copyBtn" class="text-xs bg-primary/10 text-primary hover:bg-primary/20 px-3 py-1 rounded transition border border-primary/20 font-bold">
+                        Kodu Kopyala
+                    </button>
+                </div>
+                <div class="relative">
+                    <textarea id="output" readonly class="w-full h-24 bg-black/50 border border-slate-700 rounded-lg p-3 text-[10px] md:text-xs font-mono text-slate-400 focus:outline-none resize-none"></textarea>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- SVG Filters (Hidden) -->
+    <svg style="display: none;">
+        <defs>
+            <!-- Chalk/Rough Paper Texture -->
+            <filter id="paper-roughness">
+                <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="2" />
+            </filter>
+            <!-- Ink Bleed -->
+            <filter id="ink-bleed">
+                <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" />
+                <feGaussianBlur stdDeviation="0.5" />
+            </filter>
+        </defs>
+    </svg>
+
+    <script>
+        // State
+        const state = {
+            style: 'ink-pen',
+            width: 350,
+            stroke: 4,
+            chaos: 0.5,
+            curve: 10,
+            color: '#c5a57a'
+        };
+
+        // Math Helpers
+        const rnd = (min, max) => Math.random() * (max - min) + min;
+        
+        // Bezier Helper
+        function getQuadraticPoint(t, p0, p1, p2) {
+            const oneMinusT = 1 - t;
+            return {
+                x: oneMinusT * oneMinusT * p0.x + 2 * oneMinusT * t * p1.x + t * t * p2.x,
+                y: oneMinusT * oneMinusT * p0.y + 2 * oneMinusT * t * p1.y + t * t * p2.y
+            };
+        }
+
+        // Path Generators
+        const generators = {
+            
+            // 1. Ink Pen: Hızlı, keskin, zikzaklı biten karalama
+            'ink-pen': (s) => {
+                const points = [];
+                const segments = 50;
+                
+                // Ana yay (Arc)
+                const p0 = {x: 0, y: 0};
+                const p1 = {x: s.width / 2, y: s.curve * 2}; // Control point
+                const p2 = {x: s.width, y: 0};
+
+                let d = `M ${p0.x} ${p0.y}`;
+
+                // Başlangıçta hafif bir "hook" (kanca)
+                d += ` c -10 5 -5 10 5 5`;
+
+                // Ana çizgiyi parçalara böl ve kaos ekle
+                for(let i=0; i<=segments; i++) {
+                    const t = i / segments;
+                    const pt = getQuadraticPoint(t, p0, p1, p2);
+                    
+                    // Kaos: İleri geri gitme veya titreme
+                    let nx = pt.x;
+                    let ny = pt.y;
+
+                    // Son %20'de "karalama" efekti (Scribble end)
+                    if (t > 0.8) {
+                        const scribbleT = (t - 0.8) * 5; // 0 to 1
+                        // Hızlı zikzak
+                        nx += Math.sin(scribbleT * 20) * (10 * s.chaos);
+                        ny += Math.cos(scribbleT * 15) * (5 * s.chaos);
+                        // Geri dönüşler
+                        if (Math.random() < 0.3 * s.chaos) nx -= 15 * s.chaos;
+                    } else {
+                        // Normal titreme
+                        ny += (Math.random() - 0.5) * s.chaos * 3;
+                    }
+                    
+                    d += ` L ${nx.toFixed(1)} ${ny.toFixed(1)}`;
+                }
+
+                // Sonda hızlı bir "çıkış" çizgisi
+                d += ` l ${20 * s.chaos} ${-10 * s.chaos}`;
+
+                // Tekrar başa dönüp altından bir çizgi daha geç (Double stroke effect)
+                // Bu daha gerçekçi kalem hissi verir
+                
+                return `<path d="${d}" stroke="${s.color}" stroke-width="${s.stroke}" fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#paper-roughness)" />`;
+            },
+
+            // 2. Dry Brush: Çoklu paralel çizgiler
+            'dry-brush': (s) => {
+                // Bir ana curve oluştur, sonra bunu 5-10 kere kopyala ve dağıt
+                const count = Math.floor(s.stroke * 1.5) + 3; // Kalınlığa göre çizgi sayısı
+                let paths = "";
+                
+                const p0 = {x: 0, y: 0};
+                const p1 = {x: s.width / 2, y: s.curve * 2};
+                const p2 = {x: s.width, y: 0};
+
+                for (let i = 0; i < count; i++) {
+                    let d = "";
+                    const segments = 20;
+                    
+                    // Her kıl (bristle) için ofset
+                    const offsetY = (Math.random() - 0.5) * s.stroke * 3;
+                    const startX = (Math.random() - 0.5) * 20; // Başlangıçlar dağınık
+                    const endX = s.width + (Math.random() - 0.5) * 30; // Bitişler dağınık
+
+                    // Kılın kendi curve'ü
+                    const mp0 = {x: startX, y: p0.y + offsetY};
+                    const mp1 = {x: s.width / 2, y: p1.y + offsetY + (Math.random()-0.5)*10*s.chaos};
+                    const mp2 = {x: endX, y: p2.y + offsetY};
+
+                    d += `M ${mp0.x.toFixed(1)} ${mp0.y.toFixed(1)} `;
+                    
+                    for(let j=1; j<=segments; j++) {
+                        const t = j / segments;
+                        const pt = getQuadraticPoint(t, mp0, mp1, mp2);
+                        
+                        // Kırılmalar (Dry brush effect - çizgiler bazen kopar)
+                        if (Math.random() > 0.9) {
+                            d += `M ${pt.x.toFixed(1)} ${pt.y.toFixed(1)} `; // Move instead of Line (Gap)
+                        } else {
+                            d += `L ${pt.x.toFixed(1)} ${pt.y.toFixed(1)} `;
+                        }
+                    }
+                    
+                    // Opacity varyasyonu
+                    const opacity = rnd(0.3, 0.8).toFixed(2);
+                    const width = rnd(0.5, 2).toFixed(1);
+                    
+                    paths += `<path d="${d}" stroke="${s.color}" stroke-width="${width}" opacity="${opacity}" fill="none" stroke-linecap="round" />`;
+                }
+                
+                return `<g filter="url(#paper-roughness)">${paths}</g>`;
+            },
+
+            // 3. Calligraphy: Değişken kalınlık (Shape fill)
+            'calligraphy': (s) => {
+                // Üst ve alt eğrileri oluşturup içini dolduracağız
+                const pointsTop = [];
+                const pointsBottom = [];
+                const segments = 40;
+                
+                const p0 = {x: 0, y: 0};
+                const p1 = {x: s.width / 2, y: s.curve * 2};
+                const p2 = {x: s.width, y: 0};
+
+                for(let i=0; i<=segments; i++) {
+                    const t = i / segments;
+                    const pt = getQuadraticPoint(t, p0, p1, p2);
+                    
+                    // Basınç Simülasyonu:
+                    // Sinüs dalgası: Ortada kalın, uçlarda ince
+                    // Ayrıca hıza bağlı (simüle edilmiş) bir varyasyon
+                    let pressure = Math.sin(t * Math.PI); // 0 -> 1 -> 0
+                    
+                    // Biraz rastgelelik
+                    pressure *= (1 + (Math.random() - 0.5) * s.chaos * 0.5);
+                    
+                    const thickness = pressure * s.stroke * 3 + 2; // Min 2px
+                    
+                    // Normal vektör hesaplama (basitleştirilmiş dikey ofset)
+                    pointsTop.push({ x: pt.x, y: pt.y - thickness / 2 });
+                    pointsBottom.push({ x: pt.x, y: pt.y + thickness / 2 });
+                }
+
+                // Path string oluştur
+                let d = `M ${pointsTop[0].x.toFixed(1)} ${pointsTop[0].y.toFixed(1)} `;
+                
+                // Üst kenar (İleri)
+                for(let i=1; i<pointsTop.length; i++) {
+                    d += `L ${pointsTop[i].x.toFixed(1)} ${pointsTop[i].y.toFixed(1)} `;
+                }
+                
+                // Uç birleştirme (Yuvarlak)
+                d += `Q ${pointsTop[pointsTop.length-1].x + 5} ${pointsTop[pointsTop.length-1].y + 5} ${pointsBottom[pointsBottom.length-1].x.toFixed(1)} ${pointsBottom[pointsBottom.length-1].y.toFixed(1)} `;
+
+                // Alt kenar (Geri)
+                for(let i=pointsBottom.length-2; i>=0; i--) {
+                    d += `L ${pointsBottom[i].x.toFixed(1)} ${pointsBottom[i].y.toFixed(1)} `;
+                }
+
+                d += `Z`; // Kapat
+
+                return `<path d="${d}" fill="${s.color}" filter="url(#ink-bleed)" />`;
+            },
+
+            // 4. Scribble Loop: Sürekli dönen yay
+            'scribble-loop': (s) => {
+                let d = `M 0 0`;
+                const loops = Math.floor(s.width / 40); // Genişliğe göre loop sayısı
+                
+                let cx = 0;
+                let cy = 0;
+                
+                for(let i=0; i<loops; i++) {
+                    // Bir sonraki hedef nokta
+                    const nextX = cx + (s.width / loops);
+                    
+                    // Loop parametreleri
+                    const loopHeight = s.stroke * 4 + (s.curve/2);
+                    const chaosY = (Math.random() - 0.5) * s.chaos * 20;
+                    
+                    // Cubic Bezier ile loop
+                    // Yukarı çık, geri dön, ileri git
+                    d += `C ${cx + 10} ${cy - loopHeight + chaosY}, 
+                             ${cx + 30} ${cy - loopHeight + chaosY}, 
+                             ${cx + 20} ${cy + chaosY}`; // İlk tepe
+                             
+                    d += `S ${nextX - 10} ${cy + loopHeight + chaosY}, 
+                             ${nextX} ${cy + chaosY * 0.5}`; // Alt ve bitiş
+                             
+                    cx = nextX;
+                    // Y eksenini hafif kaydır (Eğim için)
+                    cy += (s.curve / loops);
+                }
+                
+                return `<path d="${d}" stroke="${s.color}" stroke-width="${s.stroke}" fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#paper-roughness)" />`;
+            }
+        };
+
+        // Main Render
+        function render() {
+            const generator = generators[state.style];
+            const svgInner = generator(state);
+            
+            // Viewbox ayarları
+            // Yükseklik tahmini
+            const estimatedHeight = Math.abs(state.curve * 2) + (state.stroke * 6) + 50;
+            const viewBoxY = -estimatedHeight / 2;
+            const width = state.width + 40; // Padding
+            
+            // SVG Şablonu
+            const svgContent = `
+<svg width="${state.width}" height="${estimatedHeight}" viewBox="-20 ${viewBoxY} ${width} ${estimatedHeight}" xmlns="http://www.w3.org/2000/svg" style="overflow: visible;">
+    <defs>
+        <filter id="paper-roughness" x="-20%" y="-20%" width="140%" height="140%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="2" />
+        </filter>
+        <filter id="ink-bleed" x="-20%" y="-20%" width="140%" height="140%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" />
+        </filter>
+    </defs>
+    ${svgInner}
+</svg>`;
+
+            // Dom Update
+            const container = document.getElementById('svgContainer');
+            container.innerHTML = svgContent;
+            container.style.width = state.width + 'px';
+            
+            document.getElementById('output').value = svgContent.trim();
+        }
+
+        // --- Event Listeners ---
+
+        // Inputs
+        ['width', 'stroke', 'chaos', 'curve'].forEach(id => {
+            document.getElementById(id).addEventListener('input', (e) => {
+                state[id] = parseFloat(e.target.value);
+                document.getElementById(id + 'Val').innerText = state[id];
+                render();
+            });
+        });
+
+        // Color
+        document.getElementById('color').addEventListener('input', (e) => {
+            state.color = e.target.value;
+            document.getElementById('colorHex').innerText = state.color;
+            render();
+        });
+
+        // Buttons
+        document.querySelectorAll('.style-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                // Active state toggle
+                document.querySelectorAll('.style-btn').forEach(b => {
+                    b.classList.remove('border-primary', 'bg-slate-700');
+                    b.classList.add('border-slate-600', 'bg-slate-800');
+                });
+                btn.classList.remove('border-slate-600', 'bg-slate-800');
+                btn.classList.add('border-primary', 'bg-slate-700');
+
+                state.style = btn.dataset.style;
+                
+                // Preset Adjustments (UX)
+                if(state.style === 'dry-brush') {
+                    if(state.stroke < 5) { state.stroke = 10; document.getElementById('stroke').value = 10; }
+                } else if (state.style === 'ink-pen') {
+                    if(state.stroke > 5) { state.stroke = 3; document.getElementById('stroke').value = 3; }
+                }
+
+                render();
+            });
+        });
+
+        document.getElementById('regenerateBtn').addEventListener('click', render);
+
+        document.getElementById('copyBtn').addEventListener('click', () => {
+            document.getElementById('output').select();
+            document.execCommand('copy');
+            const btn = document.getElementById('copyBtn');
+            const old = btn.innerText;
+            btn.innerText = 'Kopyalandı!';
+            setTimeout(() => btn.innerText = old, 1500);
+        });
+
+        // Init
+        document.querySelector('[data-style="dry-brush"]').click();
+
+    </script>
+</body>
+</html>
